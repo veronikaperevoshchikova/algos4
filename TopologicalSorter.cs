@@ -66,15 +66,10 @@ namespace Lab4.TopologicalSort
         // поле _head - начало общего связного списка элементов
         private Element? _head;
 
-        // поле _elements - массив ссылок на созданные элементы
-        // индекс определяется как value - _minValue
-        private Element?[] _elements;
 
         // поле _elementCount - количество различных элементов
         private int _elementCount;
 
-        // поле _minValue - минимальное значение элемента множества
-        private int _minValue;
 
         // поле _sortedOrder - результат топологической сортировки
         private int[] _sortedOrder;
@@ -85,9 +80,7 @@ namespace Lab4.TopologicalSort
         public TopologicalSorter()
         {
             _head = null;
-            _elements = new Element?[0];
             _elementCount = 0;
-            _minValue = 0;
             _sortedOrder = new int[0];
         }
 
@@ -125,9 +118,7 @@ namespace Lab4.TopologicalSort
         {
             // Сбрасываем состояние объекта перед новой инициализацией
             _head = null;
-            _elements = new Element?[0];
             _elementCount = 0;
-            _minValue = 0;
             _sortedOrder = new int[0];
 
             // pairs - массив пар отношения порядка
@@ -155,114 +146,29 @@ namespace Lab4.TopologicalSort
             // ШАГ 2.
             // Находим минимальное и максимальное значения элементов.
 
-            // minValue - минимальное значение среди всех элементов
-            int minValue = pairs[0].First;
+            var vertices = new System.Collections.Generic.Dictionary<int, Element>();
 
-            // maxValue - максимальное значение среди всех элементов
-            int maxValue = pairs[0].First;
-
-            // i - индекс текущей пары
-            for (int i = 0; i < pairs.Length; i++)
+            Element Vertex(int value)
             {
-                // Обновляем минимальное значение
-                if (pairs[i].First < minValue)
-                {
-                    minValue = pairs[i].First;
-                }
+                if (vertices.TryGetValue(value, out var existing))
+                    return existing;
 
-                if (pairs[i].Second < minValue)
-                {
-                    minValue = pairs[i].Second;
-                }
-
-                // Обновляем максимальное значение
-                if (pairs[i].First > maxValue)
-                {
-                    maxValue = pairs[i].First;
-                }
-
-                if (pairs[i].Second > maxValue)
-                {
-                    maxValue = pairs[i].Second;
-                }
+                var vertex = new Element(value, 0, _elementCount++, _head);
+                vertices.Add(value, vertex);
+                _head = vertex;
+                return vertex;
             }
 
-            // Сохраняем минимальное значение
-            _minValue = minValue;
-
-            // range - диапазон значений от minValue до maxValue
-            int range = maxValue - minValue + 1;
-
-            // _elements - массив ссылок на элементы
-            // индекс = значение элемента - минимальное значение
-            _elements = new Element?[range];
-
-            // ШАГ 3.
-            // Создаём элементы и исходящие дуги.
-
-            // i - индекс текущей пары
-            for (int i = 0; i < pairs.Length; i++)
+            foreach (var pair in pairs)
             {
-                // left - первый элемент пары
-                int left = pairs[i].First;
-
-                // right - второй элемент пары
-                int right = pairs[i].Second;
-
-                // leftIndex - индекс элемента left в массиве
-                int leftIndex = left - _minValue;
-
-                // rightIndex - индекс элемента right в массиве
-                int rightIndex = right - _minValue;
-
-                // Если элемент left ещё не существует, создаём его
-                if (_elements[leftIndex] == null)
-                {
-                    // newElement - новый элемент множества
-                    Element newElement = new Element(
-                        left,
-                        0,
-                        _elementCount,
-                        _head);
-
-                    _elements[leftIndex] = newElement;
-                    _head = newElement;
-                    _elementCount++;
-                }
-
-                // Если элемент right ещё не существует, создаём его
-                if (_elements[rightIndex] == null)
-                {
-                    // newElement - новый элемент множества
-                    Element newElement = new Element(
-                        right,
-                        0,
-                        _elementCount,
-                        _head);
-
-                    _elements[rightIndex] = newElement;
-                    _head = newElement;
-                    _elementCount++;
-                }
-
-                // Увеличиваем количество предшественников right
-                _elements[rightIndex]!.PredecessorCount++;
-
-                // Добавляем дугу left -> right
-                AddOutgoingEdge(
-                    _elements[leftIndex]!,
-                    _elements[rightIndex]!);
+                var from = Vertex(pair.First);
+                var to = Vertex(pair.Second);
+                to.PredecessorCount++;
+                AddOutgoingEdge(from, to);
             }
-
             return true;
         }
 
-        // метод Sort - выполняет топологическую сортировку
-        // алгоритмом Кана
-        // параметры отсутствуют
-        // возвращаемое значение:
-        // true - линейный порядок построен
-        // false - линейный порядок построить невозможно
         public bool Sort()
         {
             // Если множество пустое, результатом является
